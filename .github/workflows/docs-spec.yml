@@ -1,0 +1,91 @@
+name: Docs Spec Check
+
+on:
+  push:
+  pull_request:
+  # 定期巡检：每周一 01:00 UTC = 北京时间 09:00
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验 README 版本章节与敏感信息
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          H = "## 版本迭代说明 / Changelog"
+          fails = []
+
+          # ---------- 1. README 版本章节 ----------
+          if not os.path.exists("README.md"):
+              fails.append("缺少 README.md")
+          else:
+              t = open("README.md", encoding="utf-8", errors="ignore").read()
+              heads = [m.group(0).strip() for m in re.finditer(r"^##\s+.*$", t, re.M)]
+              if H not in heads:
+                  fails.append("README 缺少章节：" + H)
+              else:
+                  i = heads.index(H)
+                  lic = next((k for k, h in enumerate(heads) if ("License" in h or "许可证" in h)), None)
+                  if lic is None:
+                      fails.append("README 缺少 License / 许可证 章节")
+                  elif i != lic - 1:
+                      nxt = heads[i + 1] if i + 1 < len(heads) else "(无)"
+                      fails.append("「%s」必须紧邻 License 之前，当前其后一章为「%s」" % (H, nxt))
+
+          # ---------- 2. 敏感信息扫描 ----------
+          SKIP_DIR = {".git", "node_modules", ".venv", "venv", "dist", "build", "Pods", "release", "vendor"}
+          SKIP_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".tar",
+                      ".jar", ".bin", ".exe", ".dmg", ".app", ".so", ".dylib", ".woff", ".woff2",
+                      ".ttf", ".otf", ".mp4", ".mov", ".mp3", ".lock"}
+          ALLOW_IP = {"127.0.0.1", "0.0.0.0", "255.255.255.255", "1.0.0.1", "8.8.8.8"}
+          PAT = [
+              ("绝对路径含真实用户名", re.compile(r"/Users/(?!your\b|<)[A-Za-z0-9._-]+")),
+              ("公网/内网 IP", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")),
+              ("MAC 地址", re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")),
+              ("手机号", re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")),
+              ("邮箱", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(?:com|cn|net|org|edu|gov|io|co|me|info|xyz|top|tech|dev|app)\b", re.I)),
+              ("疑似密钥", re.compile(r"\b(?:sk-|ghp_|gho_|ghs_|xox[baprs]-|AKIA)[A-Za-z0-9_/-]{16,}\b")),
+          ]
+
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d not in SKIP_DIR]
+              for fn in files:
+                  if os.path.splitext(fn)[1].lower() in SKIP_EXT:
+                      continue
+                  p = os.path.join(root, fn)
+                  try:
+                      if os.path.getsize(p) > 500_000:
+                          continue
+                      s = open(p, encoding="utf-8", errors="ignore").read()
+                  except Exception:
+                      continue
+                  for label, pat in PAT:
+                      for m in pat.finditer(s):
+                          v = m.group(0)
+                          if label == "公网/内网 IP" and v in ALLOW_IP:
+                              continue
+                          line = s[:m.start()].count("\n") + 1
+                          fails.append("%s  %s:%d  ->  %s" % (label, p.lstrip("./"), line, v[:40]))
+
+          # ---------- 输出 ----------
+          if fails:
+              print("::error::docs-spec 未通过，共 %d 处" % len(fails))
+              for f in fails[:50]:
+                  print("  [x] " + f)
+              if len(fails) > 50:
+                  print("  ... 其余 %d 处省略" % (len(fails) - 50))
+              sys.exit(1)
+
+          print("OK  README 版本章节合规")
+          print("OK  未发现敏感信息")
+          PY
