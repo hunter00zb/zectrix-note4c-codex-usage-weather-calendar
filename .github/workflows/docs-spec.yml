@@ -42,6 +42,12 @@ jobs:
                       nxt = heads[i + 1] if i + 1 < len(heads) else "(无)"
                       fails.append("「%s」必须紧邻 License 之前，当前其后一章为「%s」" % (H, nxt))
 
+          # ---------- 1b. 必备文件 ----------
+          if not any(f.upper().startswith("LICENSE") for f in os.listdir(".") if os.path.isfile(f)):
+              fails.append("缺少 LICENSE 文件")
+          if not os.path.isfile(".gitignore"):
+              fails.append("缺少 .gitignore")
+
           # ---------- 2. 敏感信息扫描 ----------
           SKIP_DIR = {".git", "node_modules", ".venv", "venv", "dist", "build", "Pods", "release", "vendor"}
           SKIP_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".tar",
