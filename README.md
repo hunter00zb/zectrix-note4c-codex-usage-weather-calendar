@@ -273,7 +273,7 @@ zectrix-note4c-sticky-codex-usage-weather-calendar/
 ├── docs/
 │   ├── BYOS-PATCHES.md          # 上游 BYOS 需要应用的 11 处改动
 │   ├── USAGE.md                 # 设备操作手册（实测版）
-│   └── images/                  # 效果图（3 张实拍 + 1 张便利贴渲染示意）
+│   └── images/                  # 效果图（4 张面板实拍 + 1 张网页端截图）
 └── .github/workflows/           # 文档规范检查 CI
 ```
 
