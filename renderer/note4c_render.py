@@ -236,7 +236,7 @@ def render(snapshot, device_status=None):
     img = Image.new("RGB", (W, H), WHITE)
     d = ImageDraw.Draw(img)
 
-    now = datetime.datetime.datetime.now().strftime("%H:%M")
+    now = datetime.datetime.now().strftime("%H:%M")
     updated = snapshot.get("updated_at", "")[11:16]
 
     # 顶部黑条：右上=本次更新时间（渲染时刻）
