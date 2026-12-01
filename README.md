@@ -182,11 +182,12 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 ## 3. Mac 端服务
 
 - 基础服务：[usetrmnl/byos_fastapi](https://github.com/usetrmnl/byos_fastapi)（FastAPI 实现的 TRMNL 设备 API）
-- 自定义插件：`plugin/codex.py` → 放进 `byos_fastapi/trmnl_server/plugins/codex.py`（自动注册）
+- 自定义插件：`plugin/` 下四个面板插件 + 基类 → 复制到 `byos_fastapi/trmnl_server/plugins/`（自动注册）
+- 便利贴额外依赖：`services/sticky_store.py`（JSON 存储）、`routes/sticky.py`（REST 接口）、`web/sticky.html`（编辑页）
 - 渲染核心：`renderer/note4c_render.py`（插件与独立推送脚本共用）
 - 进程托管：launchd `com.hunter.trmnl-server`（开机自启 + 崩溃拉起，`SERVER_PORT=4567`）
 
-**对 BYOS 的三处改动**（详见 `docs/BYOS-PATCHES.md`）：
+**对 BYOS 的改动共 11 条**（完整清单与代码见 `docs/BYOS-PATCHES.md`），其中三条最关键：
 
 1. `/api/display` 的 filename token 改为**内容哈希驱动**（内容不变 → token 不变 → 设备跳过刷屏）
 2. 轮播条目代码级过滤，只留四个面板插件（`CalendarPlugin` / `Sticky` / `Codex` / `Weather`），其余默认插件（Bing、XKCD、HN 等）不参与轮播
