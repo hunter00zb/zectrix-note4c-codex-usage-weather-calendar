@@ -25,16 +25,22 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 
 ## 效果图
 
-用量、天气、日历为 NOTE4C 实拍；便利贴为渲染示意（实拍待补）：
+四块面板均为 NOTE4C 实拍：
 
 <p align="center">
   <img src="docs/images/shot-codex.jpg" width="400" alt="NOTE4C 实拍：Codex 用量面板，四个渠道的今日用量与 30 天累计，今日合计以黄色强调">
   <img src="docs/images/shot-weather.jpg" width="400" alt="NOTE4C 实拍：天气面板，大图标与超大温度、红色星期、三天预报卡与底部提醒条">
   <img src="docs/images/shot-calendar.jpg" width="400" alt="NOTE4C 实拍：日历面板，大日期、地区天气、当月日历网格，今天以黄底强调">
-  <img src="docs/images/panel-sticky.png" width="400" alt="便利贴面板：待办列表，紧急项红框、重要项黄框、普通项无框，已完成划线沉底">
+  <img src="docs/images/shot-sticky.jpg" width="400" alt="NOTE4C 实拍：便利贴面板，紧急项红框红条、重要项黄框黄条、普通项无框，已完成勾选划线">
 </p>
 
 页脚统一显示电量（五格 + 百分比 + 充电时追加黄色「充电中」）、WiFi 信号与数据时间。
+
+便利贴的编辑在网页端完成，改动即时同步到设备：
+
+<p align="center">
+  <img src="docs/images/web-sticky.png" width="460" alt="便利贴网页编辑页：按紧急→重要→普通排序，勾选框、紧急度切换、删除按钮与添加栏">
+</p>
 
 ## 1. 四块面板 · 按键切屏
 
@@ -45,7 +51,7 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 | 用量 | Codex 今日用量（四渠道 + 今日合计） | 本机监控服务 `/api/snapshot` |
 | 天气 | 大图标 + 超大温度 + 日期/红色星期 + 三天卡 + 提醒条 | open-meteo（免 Key，城市可配，示例用北京） |
 | 日历 | 大日期 + 星期 + 今日天气地区 + 当月日历网格（今天黄底） | open-meteo + 本地时间 |
-| 便利贴 | 待办列表：紧急度配色 + 勾选状态，已完成划线沉底，一屏 8 条 | 网页端 `/web/sticky.html` |
+| 便利贴 | 待办列表：紧急度配色 + 勾选状态，已完成划线沉底，一屏 8 条 | 网页端 `/web/sticky.html`（见上方截图） |
 
 默认为**日历**屏；便利贴、用量、天气需按键手动切换，定时唤醒会自动回到日历。
 
