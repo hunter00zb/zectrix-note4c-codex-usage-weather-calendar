@@ -6,8 +6,8 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 
 ```
 ┌─────────────────────────┐        ┌──────────────────────────┐        ┌───────────────────┐
-│ Codex 用量监控服务       │  只读  │ Mac: BYOS + CodexPlugin  │  拉图  │ NOTE4C (TRMNL)    │
-│ 127.0.0.1:18741         │ ─────► │ 400×300 四色渲染          │ ◄───── │ 15min 轮询 + 深睡  │
+│ Codex 用量监控服务       │  只读  │ Mac: BYOS + 四块面板插件  │  拉图  │ NOTE4C (TRMNL)    │
+│ 127.0.0.1:18741         │ ─────► │ 便利贴/用量/天气/日历渲染 │ ◄───── │ 15min 轮询 + 深睡  │
 │ /api/snapshot           │        │ 4 色索引 PNG              │        │ SSD2683 BWRY 面板 │
 └─────────────────────────┘        └──────────────────────────┘        └───────────────────┘
 ```
@@ -25,12 +25,13 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 
 ## 效果图
 
-用量、天气、日历三块为 NOTE4C 实拍（便利贴面板效果见 `docs/mockups/`）：
+用量、天气、日历为 NOTE4C 实拍；便利贴为渲染示意（实拍待补）：
 
 <p align="center">
   <img src="docs/images/shot-codex.jpg" width="400" alt="NOTE4C 实拍：Codex 用量面板，四个渠道的今日用量与 30 天累计，今日合计以黄色强调">
   <img src="docs/images/shot-weather.jpg" width="400" alt="NOTE4C 实拍：天气面板，大图标与超大温度、红色星期、三天预报卡与底部提醒条">
   <img src="docs/images/shot-calendar.jpg" width="400" alt="NOTE4C 实拍：日历面板，大日期、地区天气、当月日历网格，今天以黄底强调">
+  <img src="docs/images/panel-sticky.png" width="400" alt="便利贴面板：待办列表，紧急项红框、重要项黄框、普通项无框，已完成划线沉底">
 </p>
 
 页脚统一显示电量（五格 + 百分比 + 充电时追加黄色「充电中」）、WiFi 信号与数据时间。
@@ -44,10 +45,13 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 | 用量 | Codex 今日用量（四渠道 + 今日合计） | 本机监控服务 `/api/snapshot` |
 | 天气 | 大图标 + 超大温度 + 日期/红色星期 + 三天卡 + 提醒条 | open-meteo（免 Key，城市可配，示例用北京） |
 | 日历 | 大日期 + 星期 + 今日天气地区 + 当月日历网格（今天黄底） | open-meteo + 本地时间 |
+| 便利贴 | 待办列表：紧急度配色 + 勾选状态，已完成划线沉底，一屏 8 条 | 网页端 `/web/sticky.html` |
 
-默认为**日历**屏；用量与天气需按键手动切换，定时唤醒会自动回到日历。
+默认为**日历**屏；便利贴、用量、天气需按键手动切换，定时唤醒会自动回到日历。
 
-顺序（侧键单击正循环）：用量 → 天气 → 日历 → 用量……
+顺序（侧键单击正循环）：日历 → 便利贴 → 用量 → 天气 → 日历……
+
+> 侧面键带 5 秒防抖（原有逻辑），连按只会识别第一次。
 
 ### 醒眠省电策略
 
@@ -69,15 +73,15 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 | 按键 / 事件 | GPIO | 请求头 `update-source` | 行为 |
 |------|------|------------------------|------|
 | 正面圆形键 | GPIO0（ext0） | `EXT0` | **刷新当前面板数据**（不切屏） |
-| 侧面下方键 | GPIO18（ext1） | `EXT1` | **正循环**：用量 → 天气 → 日历 |
+| 侧面下方键 | GPIO18（ext1） | `EXT1` | **正循环**：日历 → 便利贴 → 用量 → 天气 |
 | 侧面上方键 | GPIO39 | — | **不可用**：非 RTC GPIO，物理上无法唤醒；固件亦未映射 |
 | 定时唤醒 | — | `timer` | 停留在当前屏；**非日历屏且 20 分钟无按键 → 自动切回日历** |
 
-> 关于双向切屏：受硬件限制（每次唤醒仅产生 1 个请求、上方键不可唤醒、NOTE4C 无触摸层），**双击/长按/滑动均无法被识别**，因此只支持单向循环。三屏很短，正循环 1~2 次即可到达目标。
+> 关于双向切屏：受硬件限制（每次唤醒仅产生 1 个请求、上方键不可唤醒、NOTE4C 无触摸层），**双击/长按/滑动均无法被识别**，因此只支持单向循环。四屏很短，正循环 1~3 次即可到达目标。
 
 > 侧上方键的限制来自固件移植补丁 `0007-Wake-the-NOTE4C-with-the-DOWN-button-for-the-next-sc.patch` 的原文说明：
 > 「The UP button (GPIO39) is not an RTC GPIO and cannot wake the board.」
-> 因此不存在「反向循环」，面板只能单向循环（三屏很短，正转 1~2 次即可到达目标）。若要反循环需改固件重刷，且仅在唤醒后的 40 秒窗口内有效。
+> 因此不存在「反向循环」，面板只能单向循环（四屏很短，正转 1~3 次即可到达目标）。若要反循环需改固件重刷，且仅在唤醒后的 40 秒窗口内有效。
 
 ### 用量面板
 
@@ -185,7 +189,7 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 **对 BYOS 的三处改动**（详见 `docs/BYOS-PATCHES.md`）：
 
 1. `/api/display` 的 filename token 改为**内容哈希驱动**（内容不变 → token 不变 → 设备跳过刷屏）
-2. 轮播条目代码级过滤，只留 `CodexPlugin`（播放列表 id 含动态后缀，重启后持久化会失配）
+2. 轮播条目代码级过滤，只留四个面板插件（`CalendarPlugin` / `Sticky` / `Codex` / `Weather`），其余默认插件（Bing、XKCD、HN 等）不参与轮播
 3. 图片只走 PNG 通道（四色屏 BMP 通道为 1-bit + PARTIAL，静默失败）
 
 ---
@@ -197,9 +201,11 @@ ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历）�
 cd server/byos_fastapi
 python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 
-# 2) 放入插件（自动注册）
-cp ../../plugin/codex.py trmnl_server/plugins/codex.py
-# 按 docs/BYOS-PATCHES.md 应用三处改动
+# 2) 放入四个插件（自动注册）
+cp ../../plugin/{fourcolor_base,codex,panel_weather,panel_calendar,panel_sticky}.py \
+   trmnl_server/plugins/
+# 便利贴还需存储层/接口/网页端（按 docs/BYOS-PATCHES.md 补丁 11 创建，不在本仓库内）
+# 按 docs/BYOS-PATCHES.md 应用全部改动（共 11 条）
 
 # 3) 进程托管（plist 路径按实际修改）
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.hunter.trmnl-server.plist
@@ -223,7 +229,8 @@ curl -s http://127.0.0.1:4567/api/display -H "fw-version: 1.8.19" | python3 -m j
 |------|------|
 | 立即刷新屏幕 | 短按正面圆键（唤醒 + 拉图） |
 | **刷新当前页** | 短按正面圆形键（EXT0）：重新拉取当前面板数据 |
-| **切换面板** | 侧面下方键：正循环（用量→天气→日历）；不支持反向（硬件限制） |
+| **切换面板** | 侧面下方键：正循环（日历→便利贴→用量→天气）；不支持反向（硬件限制） |
+| **编辑便利贴** | 浏览器打开 `http://<Mac_IP>:4567/web/sticky.html`，改完即时同步到屏 |
 | 默认面板 | 日历；定时唤醒后若停留在其它面板会自动切回日历 |
 | 屏幕卡住/脏屏 | 短按左侧 RESET 针孔（电池供电也生效） |
 | 改刷新周期 | 已由省电策略自动下发；如需固定值，改 `state.compute_refresh_interval` 的常量 |
@@ -237,7 +244,7 @@ curl -s http://127.0.0.1:4567/api/display -H "fw-version: 1.8.19" | python3 -m j
 
 - 设备 15 分钟上报一次，电量/WiFi 最多滞后 15 分钟
 - 四色面板每次全刷约 10-20 秒，刷新时屏幕会闪
-- 未显示充电状态（固件请求头有 `battery-charging`，BYOS 未落库）
+- 便利贴一屏最多 8 条，超出只在底部提示「还有 N 项」
 - 「运行中·待确认」= 监控服务只能确认进程存活、无法确认后端握手
 - 本仓库不含固件二进制与设备备份（体积大且含设备私有信息），需自行从上游获取
 
@@ -245,16 +252,26 @@ curl -s http://127.0.0.1:4567/api/display -H "fw-version: 1.8.19" | python3 -m j
 
 ```
 zectrix-note4c-sticky-codex-usage-weather-calendar/
-├── README.md               # 本文件
-├── renderer/               # 渲染核心 + 独立推送脚本（Plan A 备用）
-├── plugin/                 # BYOS 插件（CodexPlugin）
-├── docs/                   # 方案、操作手册、预研结论、BYOS 改动说明
-├── assets/                 # 面板预览图
-├── server/byos_fastapi/    # BYOS 服务（本地存档，不入库）
-│   （固件二进制已上移至硬件根目录 ../firmware-bin/，不入库）
-│   （出厂备份已上移至硬件根目录 ../flash-backup/，不入库）
-└── logs/                   # 服务日志（本地，不入库）
+├── README.md                    # 本文件
+├── LICENSE                      # MIT
+├── renderer/                    # 渲染核心 + 单图输出脚本（Plan A 备用）
+│   ├── note4c_render.py         # 四块面板的绘制与四色量化
+│   └── render_codex.py
+├── plugin/                      # BYOS 插件（自动注册）
+│   ├── fourcolor_base.py        # 面板基类：电量曲线、状态栏、内容哈希去重
+│   ├── codex.py                 # 用量面板
+│   ├── panel_weather.py         # 天气面板
+│   ├── panel_calendar.py        # 日历面板
+│   └── panel_sticky.py          # 便利贴面板
+├── docs/
+│   ├── BYOS-PATCHES.md          # 上游 BYOS 需要应用的 11 处改动
+│   ├── USAGE.md                 # 设备操作手册（实测版）
+│   └── images/                  # 效果图（3 张实拍 + 1 张便利贴渲染示意）
+└── .github/workflows/           # 文档规范检查 CI
 ```
+
+> `server/`、`var/`、`logs/`、固件二进制与 Flash 备份都在本地，不入库；
+> 便利贴的存储层与网页端属于 BYOS 侧改动，见 `docs/BYOS-PATCHES.md` 补丁 11。
 
 ## 版本迭代说明 / Changelog
 
