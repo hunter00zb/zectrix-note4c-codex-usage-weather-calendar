@@ -236,7 +236,7 @@ def render(snapshot, device_status=None):
     img = Image.new("RGB", (W, H), WHITE)
     d = ImageDraw.Draw(img)
 
-    now = datetime.datetime.now().strftime("%H:%M")
+    now = datetime.datetime.datetime.now().strftime("%H:%M")
     updated = snapshot.get("updated_at", "")[11:16]
 
     # 顶部黑条：右上=本次更新时间（渲染时刻）
@@ -387,3 +387,95 @@ def pack_2bpp(img):
         x, y = i % W, i // W
         buf[i >> 2] |= codes[px[x, y]] << (6 - (i & 3) * 2)
     return bytes(buf)
+
+
+# ── 便利贴面板 ────────────────────────────────────────────────────────────────
+
+_STICKY_LEVEL_ORDER = {"urgent": 0, "important": 1, "normal": 2}
+_STICKY_MAX_ROWS = 8
+_STICKY_ROW_H = 32
+
+
+def _sticky_sort(items):
+    return sorted(items, key=lambda i: (1 if i.get("done") else 0,
+                                        _STICKY_LEVEL_ORDER.get(i.get("level"), 9),
+                                        i.get("id", 0)))
+
+
+def _fit_text(d, text, f, max_w):
+    """按像素宽度截断，超出加省略号。"""
+    if d.textlength(text, font=f) <= max_w:
+        return text
+    ell = "…"
+    while text and d.textlength(text + ell, font=f) > max_w:
+        text = text[:-1]
+    return (text + ell) if text else ell
+
+
+def draw_sticky(items, device_status=None, updated=None):
+    """渲染便利贴面板（400×300 四色）。
+
+    紧急度表现：左侧色条 + 文字外框线（紧急红 / 重要黄 / 普通无框），文字统一黑色。
+    """
+    if updated is None:
+        updated = datetime.datetime.now().strftime("%H:%M")
+    img = Image.new("RGB", (W, H), WHITE)
+    d = ImageDraw.Draw(img)
+
+    ordered = _sticky_sort(list(items or []))
+    total = len(ordered)
+    done_total = sum(1 for i in ordered if i.get("done"))
+
+    # 标题栏
+    d.text((10, 6), "便利贴", font=font(26, True), fill=BLACK)
+    if total:
+        counter = f"{done_total}/{total}"
+        cw = d.textlength(counter, font=font(16, True))
+        d.text((W - 12 - cw, 14), counter, font=font(16, True), fill=BLACK)
+    d.line([0, 42, W, 42], fill=BLACK, width=2)
+
+    if not total:
+        d.text((14, 120), "还没有事项", font=font(20, True), fill=BLACK)
+        d.text((14, 152), "在网页端添加", font=font(15), fill=BLACK)
+        draw_footer(d, updated, device_status)
+        return img
+
+    visible = ordered[:_STICKY_MAX_ROWS]
+    overflow = total - len(visible)
+    y = 50
+    text_x = 38
+    max_text_w = W - text_x - 16
+
+    for item in visible:
+        level = item.get("level", "normal")
+        is_done = bool(item.get("done"))
+        f = font(17, level != "normal")
+
+        # 勾选框
+        d.rectangle([10, y + 4, 30, y + 24], outline=BLACK, width=2)
+        if is_done:
+            d.line([14, y + 14, 19, y + 21], fill=BLACK, width=3)
+            d.line([19, y + 21, 27, y + 7], fill=BLACK, width=3)
+
+        label = _fit_text(d, item.get("text", ""), f, max_text_w)
+        tw = d.textlength(label, font=f)
+
+        if not is_done:
+            if level == "urgent":
+                d.rectangle([0, y + 2, 5, y + 26], fill=RED)
+                d.rectangle([text_x - 5, y + 1, text_x + tw + 5, y + 27], outline=RED, width=2)
+            elif level == "important":
+                d.rectangle([0, y + 2, 5, y + 26], fill=YELLOW)
+                d.rectangle([text_x - 5, y + 1, text_x + tw + 5, y + 27], outline=YELLOW, width=3)
+
+        d.text((text_x, y + 4), label, font=f, fill=BLACK)
+        if is_done:
+            d.line([text_x, y + 15, text_x + tw, y + 15], fill=BLACK, width=2)
+
+        y += _STICKY_ROW_H
+
+    if overflow:
+        d.text((10, y + 2), f"还有 {overflow} 项 · 网页端查看", font=font(13, True), fill=RED)
+
+    draw_footer(d, updated, device_status)
+    return img
