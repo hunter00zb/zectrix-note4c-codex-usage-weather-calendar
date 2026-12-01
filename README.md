@@ -1,6 +1,6 @@
-# ZECTRIX NOTE4C 的 Codex 用量 · 天气 · 日历 · 便利贴
+# ZECTRIX NOTE4C 的便利贴 · Codex 用量 · 天气 · 日历
 
-ZECTRIX NOTE4C 的 Codex 用量、天气、日历三块面板，常显在 **ZECTRIX NOTE4C 四色（黑/白/黄/红）墨水屏**上。
+ZECTRIX NOTE4C 的四块面板（便利贴、Codex 用量、天气、日历），常显在 **ZECTRIX NOTE4C 四色（黑/白/黄/红）墨水屏**上。
 
 设备端跑 TRMNL 固件，每 15 分钟自动醒来，从局域网内的自建服务器拉一张 400×300 的四色面板；内容没变就不刷屏，保护墨水屏寿命。
 
@@ -25,7 +25,7 @@ ZECTRIX NOTE4C 的 Codex 用量、天气、日历三块面板，常显在 **ZECT
 
 ## 效果图
 
-三块面板均为 NOTE4C 实拍：
+用量、天气、日历三块为 NOTE4C 实拍（便利贴面板效果见 `docs/mockups/`）：
 
 <p align="center">
   <img src="docs/images/shot-codex.jpg" width="400" alt="NOTE4C 实拍：Codex 用量面板，四个渠道的今日用量与 30 天累计，今日合计以黄色强调">
@@ -244,7 +244,7 @@ curl -s http://127.0.0.1:4567/api/display -H "fw-version: 1.8.19" | python3 -m j
 ## 7. 目录结构
 
 ```
-zectrix-note4c-codex-usage-weather-calendar/
+zectrix-note4c-sticky-codex-usage-weather-calendar/
 ├── README.md               # 本文件
 ├── renderer/               # 渲染核心 + 独立推送脚本（Plan A 备用）
 ├── plugin/                 # BYOS 插件（CodexPlugin）
