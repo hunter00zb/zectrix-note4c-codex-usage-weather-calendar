@@ -213,3 +213,41 @@ int percent = (-v*v + 9016*v - 19189000) / 10000;   /* v 单位 mV，clamp 0..10
 | 其余 | 放电态（格子 + 百分比） |
 
 `state.get_power_state()` 同时返回 `charging` 与 `usb` 两个独立标志，充电状态落盘也改为同时保存两者。
+
+---
+
+## 补丁 11：新增「便利贴」面板（第 4 屏）与四屏循环顺序
+
+### 面板顺序
+
+`services/state.py` 的 `PANEL_MODES` 改为：
+
+```python
+PANEL_MODES = ['CalendarPanelPlugin', 'StickyPanelPlugin',
+               'CodexPlugin', 'WeatherPanelPlugin']
+DEFAULT_MODE_INDEX = 0        # 默认停在日历
+```
+
+侧面下键循环：**日历 → 便利贴 → 用量 → 天气 → 日历**（按键防抖 5 秒，与原有逻辑一致）。
+非日历屏空闲 20 分钟后仍回落到日历。
+
+### 便利贴的数据与接口
+
+| 文件 | 作用 |
+|------|------|
+| `services/sticky_store.py` | JSON 存储（`var/sticky_notes.json`），加锁 + 原子写入，排序 = 未完成优先（紧急→重要→普通），已完成沉底 |
+| `routes/sticky.py` | `GET/POST /api/sticky`、`PATCH/DELETE /api/sticky/{id}`，变更后触发面板重绘并同步内存缓存 |
+| `plugins/panel_sticky.py` | 面板插件，`REFRESH_INTERVAL = 300` |
+| `web/sticky.html` | 网页编辑页，挂在 `/web/sticky.html` |
+
+### 版式规则（四色屏约束）
+
+| 紧急度 | 表现 |
+|--------|------|
+| 紧急 | 红色左条 + 红色文字框线 |
+| 重要 | 黄色左条 + 黄色文字框线（黄在白底上偏弱，故用 3px） |
+| 普通 | 无条无框 |
+| 已完成 | 勾选 + 删除线 + 去掉色条框线，自动沉到列表底部 |
+
+文字**一律黑色**——黄色当文字色在白底上几乎不可见（首版踩过）。
+一屏最多 8 条，超出显示「还有 N 项 · 网页端查看」。
